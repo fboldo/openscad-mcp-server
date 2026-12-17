@@ -1,6 +1,6 @@
-import { asTool } from '@/app/tool-utils';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { EmbeddedResourceSchema } from '@modelcontextprotocol/sdk/types.js';
+import { asRenderTool } from '@/app/tool-utils';
+import { EmbeddedResourceSchema } from '@modelcontextprotocol/core';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { exportScadStlTool } from './tool';
 import { ExportScadStlToolInputSchema } from './type';
 
@@ -10,10 +10,16 @@ export const registerExportScadStlTool = (server: McpServer) => {
     {
       title: 'Export OpenSCAD source to an STL',
       description:
-        'Export OpenSCAD (SCAD) source code into an STL and return it as an embedded resource blob.',
+        'Export OpenSCAD (SCAD) source code into an STL and return it as an embedded resource blob. Runs as a task for clients that support the MCP Tasks extension.',
       inputSchema: ExportScadStlToolInputSchema,
       outputSchema: EmbeddedResourceSchema,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
-    asTool(exportScadStlTool)
+    asRenderTool(exportScadStlTool)
   );
 };

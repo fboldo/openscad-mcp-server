@@ -34,9 +34,27 @@ This MCP server is currently in beta. Performance, APIs, and capabilities may ch
   - Input: `scadCode` (string), optional `filename` (string)
   - Output: MCP embedded resource (STL)
 
+Both tools render on a worker thread, so the server stays responsive during long renders and a cancelled call stops its render immediately.
+
+## Protocol support
+
+The server speaks both the **2026-07-28** MCP revision and the **2025-era** revisions (2024-11-05 through 2025-11-25), over stdio and HTTP. The client's first message picks the revision, so existing clients keep working unchanged.
+
+| Feature                                                                                                           | 2025-era clients  | 2026-07-28 clients |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------ |
+| Tools (`render_scad_png`, `export_scad_stl`)                                                                      | ✅ inline results | ✅ inline results  |
+| [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`) | ✅                | ✅                 |
+| [Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview) (`io.modelcontextprotocol/tasks`)    | —                 | ✅                 |
+
+### Tasks
+
+When a 2026-07-28 client declares the Tasks extension, `render_scad_png` and `export_scad_stl` return a task handle (`resultType: "task"`) at once instead of blocking. The client polls `tasks/get` for the result and can stop a render with `tasks/cancel`. Tasks and their results are kept in memory for 15 minutes. Clients that don't declare the extension get the result inline, as before.
+
 ## Skill
 
 This repository also includes an [OpenSCAD iterative modeling skill](skills/openscad-iterative-modeling/SKILL.md) that demonstrates how to use this MCP server to support an iterative SCAD → PNG → critique → refine loop.
+
+The skill ships with the server: it is served through the MCP Skills extension (`skills/list`, `skills/get`, and `skill://openscad-iterative-modeling/SKILL.md` via `resources/read`), so clients that support the extension discover it without a separate install.
 
 ## Limitations
 
@@ -46,7 +64,7 @@ This repository also includes an [OpenSCAD iterative modeling skill](skills/open
 
 ## Installation
 
-The published package is intended to run over stdio. Configure it in your MCP client using `npx`:
+The published package is intended to run over stdio and needs Node.js 20 or later. Configure it in your MCP client using `npx`:
 
 ```json
 {
@@ -65,13 +83,13 @@ To run it over HTTP instead (e.g. in Docker), pass `--http`:
 MCP_PORT=3000 npx -y openscad-mcp-server --http
 ```
 
-The server exposes `GET /health` and a stateless streamable HTTP MCP endpoint at `POST /mcp`.
+The server exposes `GET /health` and a stateless streamable HTTP MCP endpoint at `POST /mcp`. Each request gets a fresh server instance, so the endpoint can be scaled horizontally. Tasks are held in process memory, though, so route a client's `tasks/get` calls to the instance that created the task.
 
 ### Using the Skill
 
 [Agents skills](https://github.com/agentskills/agentskills) are a simple, open format for giving agents new capabilities and expertise.
 
-The most straightforward to use the OpenSCAD iterative modeling skill is to install it using the [skills CLI](https://github.com/vercel-labs/skills):
+If your client doesn't support the MCP Skills extension yet, install the skill with the [skills CLI](https://github.com/vercel-labs/skills):
 
 ```bash
 npx skills add fboldo/openscad-mcp-server --skill openscad-iterative-modeling

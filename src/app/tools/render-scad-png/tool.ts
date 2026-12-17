@@ -1,5 +1,5 @@
-import { executeOpenSCAD } from '@/infra/openscad';
-import { createPngBase64FromStl } from '@/infra/stl-to-png';
+import type { RenderToolOptions } from '@/app/tool-utils';
+import { runRenderJob } from '@/infra/render-runner';
 import type { RenderScadPngToolInput, RenderScadPngToolOutput } from './type';
 
 const CAMERA_PRESETS: Record<
@@ -33,34 +33,25 @@ const resolveCameraPosition = (
   return CAMERA_PRESETS[cameraPreset];
 };
 
-export const renderScadPngTool = async ({
-  scadCode,
-  width,
-  height,
-  cameraPreset,
-  cameraPosition,
-}: RenderScadPngToolInput): Promise<RenderScadPngToolOutput> => {
-  const result = await executeOpenSCAD(async (instance) => {
-    const openscad = instance.getInstance();
-    openscad.FS.writeFile('input.scad', scadCode);
-    openscad.callMain(['input.scad', '-o', 'output.stl', '--backend=manifold']);
-    const stlData = openscad.FS.readFile('output.stl');
-    return stlData;
-  });
-
-  if (!result) {
-    throw new Error('Failed to generate STL from OpenSCAD');
-  }
-
-  const base64Png = await createPngBase64FromStl(
-    result as string,
-    width,
-    height,
-    resolveCameraPosition(cameraPosition, cameraPreset)
+export const renderScadPngTool = async (
+  { scadCode, width, height, cameraPreset, cameraPosition }: RenderScadPngToolInput,
+  { signal }: RenderToolOptions = {}
+): Promise<RenderScadPngToolOutput> => {
+  const result = await runRenderJob(
+    {
+      kind: 'png',
+      scadCode,
+      width,
+      height,
+      cameraPosition: resolveCameraPosition(cameraPosition, cameraPreset),
+    },
+    { signal }
   );
-  const image: RenderScadPngToolOutput = {
+  if (result.kind !== 'png') throw new Error('Unexpected render result');
+
+  return {
     type: 'image',
-    data: base64Png,
+    data: result.pngBase64,
     mimeType: 'image/png',
     _meta: {
       width,
@@ -69,6 +60,4 @@ export const renderScadPngTool = async ({
       cameraPosition: cameraPosition ?? null,
     },
   };
-
-  return image;
 };

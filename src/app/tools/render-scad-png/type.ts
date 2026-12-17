@@ -1,4 +1,4 @@
-import { ImageContentSchema } from '@modelcontextprotocol/sdk/types.js';
+import { ImageContentSchema } from '@modelcontextprotocol/core';
 import { z } from 'zod';
 
 export const RenderScadPngCamera = z.object({

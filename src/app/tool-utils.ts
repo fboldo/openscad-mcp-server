@@ -1,4 +1,9 @@
-import type { CallToolResult, ContentBlock } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult, ContentBlock, ServerContext } from '@modelcontextprotocol/server';
+
+export interface RenderToolOptions {
+  /** Aborts the render (client cancellation, task cancellation or disconnect). */
+  signal?: AbortSignal;
+}
 
 export type StructuredToolResult<Structured, Block extends ContentBlock = ContentBlock> =
   | (Omit<CallToolResult, 'content' | 'structuredContent'> & {
@@ -64,4 +69,17 @@ export const asTool = <Output extends ContentBlock, Args extends unknown[]>(
       };
     }
   };
+};
+
+/**
+ * Adapts a render tool to an MCP tool handler, wiring the request's abort
+ * signal (client cancellation, disconnect, or `tasks/cancel` when the call runs
+ * as a task) into the render.
+ */
+export const asRenderTool = <Input, Output extends ContentBlock>(
+  fn: (input: Input, options: RenderToolOptions) => Promise<Output>
+) => {
+  const tool = asTool(fn);
+  return async (input: Input, ctx: ServerContext): Promise<CallToolResult> =>
+    (await tool(input, { signal: ctx.mcpReq.signal })) as CallToolResult;
 };
