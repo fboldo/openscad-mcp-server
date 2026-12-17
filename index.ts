@@ -1,5 +1,5 @@
 import { bootstrap, type BootstrapMethod } from "./src/boostrap";
-import { createServer } from "./src/server";
+import { serverFactory } from "./src/server";
 
 /**
  * Explicit `--http` / `--stdio` flags win. Without a flag, the published build
@@ -11,4 +11,4 @@ const resolveBootstrapMethod = (argv: string[]): BootstrapMethod => {
   return process.env.NODE_ENV === "production" ? "stdio" : "http";
 };
 
-await bootstrap(resolveBootstrapMethod(process.argv), createServer);
+await bootstrap(resolveBootstrapMethod(process.argv), serverFactory);

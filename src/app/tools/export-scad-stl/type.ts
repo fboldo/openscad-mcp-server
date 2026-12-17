@@ -1,4 +1,4 @@
-import { EmbeddedResourceSchema } from '@modelcontextprotocol/sdk/types.js';
+import { EmbeddedResourceSchema } from '@modelcontextprotocol/core';
 import { z } from 'zod';
 
 export const ExportScadStlToolInputSchema = z.object({

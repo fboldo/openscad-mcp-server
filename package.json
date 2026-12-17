@@ -28,13 +28,14 @@
     "url": "https://github.com/fboldo"
   },
   "engines": {
-    "bun": ">=1.3.8"
+    "node": ">=20",
+    "bun": ">=1.4.5"
   },
   "scripts": {
     "start": "bun --watch index.ts",
     "dev": "bun x @modelcontextprotocol/inspector bun start --stdio",
     "version": "bun scripts/bump-version.ts",
-    "build": "tsdown index.ts --banner '#!/usr/bin/env node\n' --env.NODE_ENV production --format esm",
+    "build": "tsdown",
     "prepack": "bun run build",
     "prepare": "husky",
     "precommit": "lint-staged",
@@ -46,6 +47,7 @@
   },
   "files": [
     "dist",
+    "skills",
     "README.md",
     "server.json"
   ],
@@ -54,6 +56,8 @@
     "scripts/**/*.ts": "prettier --write"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/ext-tasks": "^0.2.3",
     "@types/bun": "latest",
     "@types/node": "^25.2.2",
     "husky": "^9.1.7",
@@ -64,8 +68,11 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.19.9",
+    "@modelcontextprotocol/core": "^2.5.0",
     "@modelcontextprotocol/ext-apps": "^1.0.1",
+    "@modelcontextprotocol/hono": "^2.0.2",
     "@modelcontextprotocol/sdk": "^1.26.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@scalenc/stl-to-png": "^1.2.0",
     "hono": "^4.11.9",
     "openscad-wasm": "^0.0.4",
