@@ -88,6 +88,7 @@ Once approved, export the geometry:
 
 - Choose a stable filename (e.g. `"bracket.stl"`).
 - If the user wants multiple variants, export each with a distinct filename.
+- `export_scad_stl` returns the STL bytes in an embedded resource. Its `file://` URI alone doesn't mean a file exists on disk. If the user wants a local check, have the client save the attachment to a new, approved path first.
 
 ## Render failures
 
@@ -124,3 +125,11 @@ difference() {
 2. Render `isometric` -> critique: wall is on the wrong edge; move to `x = base_w - t`.
 3. Fix, render `top` -> holes look correctly spaced. Render `front` -> wall height correct.
 4. User approves -> export STL.
+
+**Optional check of the saved bracket.** If the drawing allows ±0.05 mm on each overall dimension and the user has configured [Mesh Repair MCP](https://github.com/alphadl/mesh-repair-mcp), call `mesh_check` with the saved STL's absolute path as `input_path` and this object as `acceptance`:
+
+```json
+{"require_closed": true, "expected_components": 1, "expected_dimensions": [40, 30, 25], "dimension_tolerance": 0.05}
+```
+
+Check the overall status even when the dimensions pass. Report any `needs_review` result and the checks that remain uncertain. A height of 24 mm calls for correcting `wall_h` in the SCAD and repeating the loop. These checks don't verify hole placement or countersink geometry.
